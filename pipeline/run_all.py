@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+import gc
+import time
 from pathlib import Path
 from typing import Any
 
@@ -35,7 +37,17 @@ def run_all(
     )
 
     # 2. ML Training (LR Baseline vs LightGBM), Scoring, Optimization & Excel Export
-    con = duckdb.connect(str(db_path))
+    gc.collect()
+    con = None
+    for attempt in range(5):
+        try:
+            con = duckdb.connect(str(db_path))
+            break
+        except duckdb.IOException:
+            if attempt == 4:
+                raise
+            time.sleep(0.25)
+    assert con is not None
     try:
         ml_res = train_and_evaluate_models(con, catalog, run_id=run_id, model_path=model_path)
         scores_df = score_new_applications(con, catalog, run_id=run_id, model_path=model_path)

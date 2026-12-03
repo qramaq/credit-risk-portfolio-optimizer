@@ -1,0 +1,1270 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DAMA-DMBOK Credit Risk & Portfolio Control Tower</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background-color: #F8FAFC;
+      color: #0F172A;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .nav-tab-active {
+      border-bottom: 2px solid #0F2942;
+      color: #0F2942;
+      font-weight: 600;
+    }
+    .nav-tab-idle {
+      border-bottom: 2px solid transparent;
+      color: #64748B;
+    }
+    .nav-tab-idle:hover {
+      color: #0F2942;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+  <!-- Top Institutional Header -->
+  <header class="bg-[#0F2942] text-white border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-block w-2.5 h-2.5 bg-emerald-400 rounded-sm"></span>
+          <h1 class="text-lg font-semibold tracking-tight">DAMA-DMBOK Credit Risk &amp; Portfolio Control Tower</h1>
+        </div>
+        <p id="header-meta" class="text-xs text-slate-300 mt-1 tabular-nums">Memuat metadata warehouse...</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="badge-dq-gate" class="px-2.5 py-1 text-xs font-medium rounded bg-emerald-900/60 text-emerald-200 border border-emerald-700/70 tabular-nums">
+          DQ Gate: Checking...
+        </span>
+        <span id="badge-runtime-mode" class="px-2.5 py-1 text-xs font-medium rounded bg-slate-800 text-slate-200 border border-slate-600">
+          Detecting Mode...
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Tab Navigation -->
+  <nav class="bg-white border-b border-slate-200 sticky top-0 z-20">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex overflow-x-auto gap-6 text-sm">
+      <button data-tab="tab-portfolio" class="tab-btn py-3.5 whitespace-nowrap nav-tab-active">
+        1. Portfolio &amp; Efficient Frontier Simulator
+      </button>
+      <button data-tab="tab-scoring" class="tab-btn py-3.5 whitespace-nowrap nav-tab-idle">
+        2. Live Credit Scoring &amp; Economics
+      </button>
+      <button data-tab="tab-models" class="tab-btn py-3.5 whitespace-nowrap nav-tab-idle">
+        3. CRISP-DM Model Registry
+      </button>
+      <button data-tab="tab-governance" class="tab-btn py-3.5 whitespace-nowrap nav-tab-idle">
+        4. DAMA-DMBOK Governance &amp; PII Audit
+      </button>
+    </div>
+  </nav>
+
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 py-6 flex-1 space-y-6">
+    <!-- Loading / Error Banner -->
+    <div id="status-banner" class="hidden bg-amber-50 border border-amber-200 text-amber-900 px-4 py-3 rounded text-sm"></div>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: PORTFOLIO & EFFICIENT FRONTIER SIMULATOR           -->
+    <!-- ========================================================= -->
+    <section id="tab-portfolio" class="tab-panel space-y-6">
+      <!-- KPI Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div class="bg-white border border-slate-200 rounded-md p-4">
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Modal Dialokasikan</p>
+          <p id="kpi-allocated" class="text-xl font-semibold text-[#0F2942] mt-1 tabular-nums">-</p>
+          <p id="kpi-utilization" class="text-xs text-slate-600 mt-1 tabular-nums">-</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-md p-4">
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Kredit Disetujui</p>
+          <p id="kpi-approved" class="text-xl font-semibold text-[#0F2942] mt-1 tabular-nums">-</p>
+          <p id="kpi-rejected" class="text-xs text-slate-600 mt-1 tabular-nums">-</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-md p-4">
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Weighted Expected NPL</p>
+          <p id="kpi-npl" class="text-xl font-semibold text-[#0F2942] mt-1 tabular-nums">-</p>
+          <p id="kpi-npl-cap" class="text-xs text-slate-600 mt-1 tabular-nums">-</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-md p-4">
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Expected Net Profit</p>
+          <p id="kpi-profit" class="text-xl font-semibold text-emerald-700 mt-1 tabular-nums">-</p>
+          <p id="kpi-el" class="text-xs text-slate-600 mt-1 tabular-nums">-</p>
+        </div>
+        <div class="bg-white border border-slate-200 rounded-md p-4">
+          <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Portfolio RAROC</p>
+          <p id="kpi-raroc" class="text-xl font-semibold text-[#0F2942] mt-1 tabular-nums">-</p>
+          <p class="text-xs text-slate-600 mt-1">Net Profit / Allocated Capital</p>
+        </div>
+      </div>
+
+      <!-- Interactive Policy Controls -->
+      <div class="bg-white border border-slate-200 rounded-md p-5">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b border-slate-100">
+          <div>
+            <h2 class="text-sm font-semibold text-[#0F2942]">Simulasi Kendala Optimasi Portofolio (HiGHS MILP / Client Knapsack)</h2>
+            <p id="sim-mode-note" class="text-xs text-slate-500 mt-0.5">Mengatur batas pagu modal dan toleransi Weighted NPL tanpa melatih ulang model ML.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="btn-reset-policy" type="button" class="px-3 py-1.5 text-xs font-medium border border-slate-300 text-slate-700 rounded hover:bg-slate-50">
+              Reset Kebijakan (Rp 50M / 3,5%)
+            </button>
+            <a id="btn-download-excel" href="/api/export-excel" class="px-3.5 py-1.5 text-xs font-medium bg-[#0F2942] text-white rounded hover:bg-slate-800 inline-flex items-center gap-1.5">
+              Unduh Laporan Excel (.xlsx)
+            </a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4">
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-700 mb-2">
+              <span>Batas Anggaran Modal (Capital Cap)</span>
+              <span id="slider-cap-label" class="font-semibold text-[#0F2942] tabular-nums">Rp 50.000.000.000</span>
+            </div>
+            <input id="slider-cap" type="range" min="10000000000" max="100000000000" step="5000000000" value="50000000000" class="w-full accent-[#0F2942] cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1 tabular-nums">
+              <span>Rp 10 M</span><span>Rp 50 M (Aktif)</span><span>Rp 100 M</span>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex justify-between text-xs font-medium text-slate-700 mb-2">
+              <span>Batas Maksimal Weighted NPL Portofolio</span>
+              <span id="slider-npl-label" class="font-semibold text-[#0F2942] tabular-nums">3,50%</span>
+            </div>
+            <input id="slider-npl" type="range" min="1.5" max="5.0" step="0.1" value="3.5" class="w-full accent-[#0F2942] cursor-pointer" />
+            <div class="flex justify-between text-[11px] text-slate-400 mt-1 tabular-nums">
+              <span>1,5%</span><span>3,101% (Saturasi)</span><span>3,5% (Aktif)</span><span>5,0%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-md p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-semibold text-[#0F2942]">Kurva Efficient Frontier (8 Titik NPL 1,5% – 5,0%)</h3>
+              <p class="text-xs text-slate-500">Titik saturasi alami tercapai pada Weighted NPL 3,101% (profit maksimal Rp 3,768 Miliar pada Rp 50M).</p>
+            </div>
+          </div>
+          <div class="h-72">
+            <canvas id="chart-frontier"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-md p-5">
+          <h3 class="text-sm font-semibold text-[#0F2942]">Alokasi Modal per Segmen</h3>
+          <p class="text-xs text-slate-500 mb-3">Distribusi pokok kredit yang disetujui (IDR Miliar).</p>
+          <div class="h-72">
+            <canvas id="chart-segments"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Approved Loans Table -->
+      <div class="bg-white border border-slate-200 rounded-md">
+        <div class="p-4 border-b border-slate-200 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+          <div>
+            <h3 class="text-sm font-semibold text-[#0F2942]">Daftar Alokasi Portofolio Kredit (PII Ter-Masking SHA-256)</h3>
+            <p id="table-count-note" class="text-xs text-slate-500 mt-0.5">-</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input id="filter-search" type="text" placeholder="Cari Application ID / NIK Hash..." class="px-3 py-1.5 text-xs border border-slate-300 rounded w-56 focus:outline-none focus:border-[#0F2942]" />
+            <select id="filter-decision" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
+              <option value="APPROVED">Hanya APPROVED</option>
+              <option value="ALL">Semua 400 Pengajuan</option>
+              <option value="REJECTED">Hanya REJECTED</option>
+            </select>
+            <select id="filter-segment" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded bg-white">
+              <option value="ALL">Semua Segmen</option>
+              <option value="KPR_MORTGAGE">KPR_MORTGAGE</option>
+              <option value="SME_WORKING_CAPITAL">SME_WORKING_CAPITAL</option>
+              <option value="AUTO_FINANCE">AUTO_FINANCE</option>
+              <option value="MULTI_PURPOSE">MULTI_PURPOSE</option>
+            </select>
+          </div>
+        </div>
+        <div class="overflow-x-auto max-h-[420px]">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider sticky top-0 border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">App ID</th>
+                <th class="py-2.5 px-3">NIK Hash (SHA-256)</th>
+                <th class="py-2.5 px-3">Segmen</th>
+                <th class="py-2.5 px-3">Agunan</th>
+                <th class="py-2.5 px-3 text-right">Plafon (IDR)</th>
+                <th class="py-2.5 px-3 text-right">Bunga</th>
+                <th class="py-2.5 px-3 text-right">PD Score</th>
+                <th class="py-2.5 px-3 text-center">Grade</th>
+                <th class="py-2.5 px-3 text-right">Exp. Net Profit</th>
+                <th class="py-2.5 px-3 text-right">RAROC</th>
+                <th class="py-2.5 px-3 text-center">Keputusan</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-allocation" class="divide-y divide-slate-100 tabular-nums"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: LIVE CREDIT SCORING & ECONOMICS FORM               -->
+    <!-- ========================================================= -->
+    <section id="tab-scoring" class="tab-panel hidden space-y-6">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Input Form -->
+        <div class="lg:col-span-2 bg-white border border-slate-200 rounded-md p-5">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-100">
+            <div>
+              <h2 class="text-sm font-semibold text-[#0F2942]">Formulir Scoring Kredit &amp; Valuasi Ekonomi Pinjaman</h2>
+              <p id="scoring-engine-subtitle" class="text-xs text-slate-500 mt-0.5">Menggunakan Champion Model + kalkulasi Anuitas NII, EL, dan RAROC.</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-preset="prime" class="preset-btn px-2.5 py-1 text-xs border border-slate-300 rounded hover:bg-slate-50">Preset: Prime KPR</button>
+              <button type="button" data-preset="sme" class="preset-btn px-2.5 py-1 text-xs border border-slate-300 rounded hover:bg-slate-50">Preset: SME Modal Kerja</button>
+              <button type="button" data-preset="highrisk" class="preset-btn px-2.5 py-1 text-xs border border-slate-300 rounded hover:bg-slate-50">Preset: High-Risk Unsecured</button>
+            </div>
+          </div>
+
+          <form id="form-score-borrower" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pt-4 text-xs">
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Usia (21–65 th)</label>
+              <input name="age" type="number" min="21" max="65" value="36" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Lama Bekerja (th)</label>
+              <input name="employment_years" type="number" min="0" max="45" value="9" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Status Pekerjaan</label>
+              <select name="employment_status" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white">
+                <option value="PERMANENT">PERMANENT</option>
+                <option value="CONTRACT">CONTRACT</option>
+                <option value="SELF_EMPLOYED">SELF_EMPLOYED</option>
+                <option value="BUSINESS_OWNER">BUSINESS_OWNER</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Pendapatan / Bln (IDR)</label>
+              <input name="monthly_income_idr" type="number" min="3000000" max="500000000" step="500000" value="28000000" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Cicilan Eksisting / Bln (IDR)</label>
+              <input name="monthly_debt_idr" type="number" min="0" max="400000000" step="250000" value="6500000" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Skor Kredit SLIK (300–850)</label>
+              <input name="credit_score_slik" type="number" min="300" max="850" value="745" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Jumlah Pinjaman Aktif</label>
+              <input name="num_existing_loans" type="number" min="0" max="15" value="1" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Tunggakan &gt;=30 Hari</label>
+              <input name="past_due_30d_count" type="number" min="0" max="12" value="0" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Rasio Tabungan / Plafon</label>
+              <input name="savings_to_loan_ratio" type="number" min="0" max="5" step="0.01" value="0.35" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Tier Wilayah</label>
+              <select name="province_tier" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white">
+                <option value="TIER_1_METRO">TIER_1_METRO</option>
+                <option value="TIER_2_URBAN">TIER_2_URBAN</option>
+                <option value="TIER_3_REGIONAL">TIER_3_REGIONAL</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Segmen Kredit</label>
+              <select name="loan_segment" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white">
+                <option value="KPR_MORTGAGE">KPR_MORTGAGE</option>
+                <option value="SME_WORKING_CAPITAL">SME_WORKING_CAPITAL</option>
+                <option value="AUTO_FINANCE">AUTO_FINANCE</option>
+                <option value="MULTI_PURPOSE">MULTI_PURPOSE</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Jenis Agunan</label>
+              <select name="collateral_type" class="w-full px-2.5 py-1.5 border border-slate-300 rounded bg-white">
+                <option value="PROPERTY">PROPERTY (LGD 25%)</option>
+                <option value="DEPOSIT">DEPOSIT (LGD 10%)</option>
+                <option value="VEHICLE">VEHICLE (LGD 35%)</option>
+                <option value="UNSECURED">UNSECURED (LGD 55%)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Nilai Agunan (IDR)</label>
+              <input name="collateral_value_idr" type="number" min="0" max="10000000000" step="5000000" value="650000000" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Plafon Pengajuan (IDR)</label>
+              <input name="loan_amount_idr" type="number" min="10000000" max="2500000000" step="5000000" value="450000000" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Tenor (Bulan, 12–60)</label>
+              <input name="tenor_months" type="number" min="12" max="60" step="6" value="48" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div>
+              <label class="block text-slate-600 font-medium mb-1">Bunga Tahunan (0.06–0.30)</label>
+              <input name="interest_rate_annual" type="number" min="0.06" max="0.30" step="0.0025" value="0.095" required class="w-full px-2.5 py-1.5 border border-slate-300 rounded tabular-nums" />
+            </div>
+            <div class="sm:col-span-2 md:col-span-2 flex items-end">
+              <div id="derived-preview" class="text-[11px] text-slate-600 bg-slate-50 border border-slate-200 rounded px-3 py-2 w-full tabular-nums">
+                Pratinjau Rasio: DTI = 23,21% | Coverage = 1,44x
+              </div>
+            </div>
+            <div class="flex items-end">
+              <button type="submit" class="w-full py-2 px-4 bg-[#0F2942] text-white font-medium rounded hover:bg-slate-800">
+                Hitung PD &amp; Ekonomi Pinjaman
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Scoring Result Card -->
+        <div class="bg-white border border-slate-200 rounded-md p-5 flex flex-col justify-between">
+          <div>
+            <h3 class="text-sm font-semibold text-[#0F2942] pb-3 border-b border-slate-100">Hasil Evaluasi Risiko &amp; Ekonomi</h3>
+            <div id="score-result-empty" class="py-12 text-center text-xs text-slate-400">
+              Klik "Hitung PD &amp; Ekonomi Pinjaman" untuk memprediksi risiko gagal bayar dan kelayakan ekonomi.
+            </div>
+            <div id="score-result-box" class="hidden space-y-4 pt-4">
+              <div class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded p-3">
+                <div>
+                  <p class="text-[11px] uppercase text-slate-500">Predicted PD</p>
+                  <p id="res-pd" class="text-2xl font-bold text-[#0F2942] tabular-nums">-</p>
+                </div>
+                <div class="text-right">
+                  <p class="text-[11px] uppercase text-slate-500">Risk Grade</p>
+                  <span id="res-grade" class="inline-block mt-0.5 px-3 py-0.5 text-sm font-bold rounded">-</span>
+                </div>
+              </div>
+
+              <div class="space-y-2 text-xs tabular-nums">
+                <div class="flex justify-between py-1 border-b border-slate-100">
+                  <span class="text-slate-600">LGD (by Collateral)</span>
+                  <span id="res-lgd" class="font-medium">-</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-100">
+                  <span class="text-slate-600">Net Interest Income (NII)</span>
+                  <span id="res-nii" class="font-medium">-</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-100">
+                  <span class="text-slate-600">Operating Cost (Opex)</span>
+                  <span id="res-opex" class="font-medium">-</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-100">
+                  <span class="text-slate-600">Expected Loss (EL)</span>
+                  <span id="res-el" class="font-medium text-rose-700">-</span>
+                </div>
+                <div class="flex justify-between py-1 border-b border-slate-100">
+                  <span class="text-slate-600 font-semibold">Expected Net Profit</span>
+                  <span id="res-profit" class="font-semibold">-</span>
+                </div>
+                <div class="flex justify-between py-1">
+                  <span class="text-slate-600 font-semibold">Loan RAROC</span>
+                  <span id="res-raroc" class="font-semibold">-</span>
+                </div>
+              </div>
+
+              <div id="res-reco-box" class="p-3 rounded border text-xs">
+                <p class="font-semibold" id="res-reco-title">-</p>
+                <p class="text-[11px] mt-0.5" id="res-engine-note">-</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: CRISP-DM MODEL REGISTRY                            -->
+    <!-- ========================================================= -->
+    <section id="tab-models" class="tab-panel hidden space-y-6">
+      <div class="bg-white border border-slate-200 rounded-md p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-slate-100">
+          <div>
+            <h2 class="text-sm font-semibold text-[#0F2942]">CRISP-DM Model Registry (Zero Data Leakage • 80/20 Stratified)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Evaluasi identik pada 320 data uji setelah 5-Fold Stratified CV pada 1.280 data latih.</p>
+          </div>
+          <span class="px-2.5 py-1 text-xs rounded bg-slate-100 text-slate-700 font-medium">Natural Class Priors (Calibrated PD)</span>
+        </div>
+        <div class="overflow-x-auto mt-3">
+          <table class="w-full text-left border-collapse text-xs tabular-nums">
+            <thead class="bg-slate-50 text-slate-600 uppercase tracking-wider border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Model</th>
+                <th class="py-2.5 px-3 text-center">Status</th>
+                <th class="py-2.5 px-3 text-right">Train / Test</th>
+                <th class="py-2.5 px-3 text-right">CV ROC-AUC</th>
+                <th class="py-2.5 px-3 text-right">Test ROC-AUC</th>
+                <th class="py-2.5 px-3 text-right">Test PR-AUC</th>
+                <th class="py-2.5 px-3 text-right">Brier Score</th>
+                <th class="py-2.5 px-3 text-right">Log Loss</th>
+                <th class="py-2.5 px-3 text-right">KS Stat</th>
+                <th class="py-2.5 px-3 text-right">F1-Score</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-models" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-md p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm font-semibold text-[#0F2942]">Top-10 Feature Importances (Normalized)</h3>
+            <p class="text-xs text-slate-500">Kontribusi fitur utama penentu probabilitas gagal bayar.</p>
+          </div>
+          <div class="flex gap-2">
+            <button id="btn-imp-champion" type="button" class="px-3 py-1 text-xs font-medium rounded bg-[#0F2942] text-white">LightGBM_Champion</button>
+            <button id="btn-imp-baseline" type="button" class="px-3 py-1 text-xs font-medium rounded border border-slate-300 text-slate-700 hover:bg-slate-50">LogisticRegression_Baseline</button>
+          </div>
+        </div>
+        <div class="h-80">
+          <canvas id="chart-importance"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: DAMA-DMBOK GOVERNANCE & PII AUDIT                  -->
+    <!-- ========================================================= -->
+    <section id="tab-governance" class="tab-panel hidden space-y-6">
+      <div id="dq-gate-banner" class="bg-emerald-50 border border-emerald-200 rounded-md p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-semibold text-emerald-900">DAMA-DMBOK Data Quality Hard Gate</h2>
+          <p id="dq-gate-desc" class="text-xs text-emerald-800 mt-0.5">-</p>
+        </div>
+        <span id="dq-gate-score-pill" class="px-3 py-1.5 text-sm font-bold rounded bg-emerald-700 text-white tabular-nums">-</span>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="bg-white border border-slate-200 rounded-md p-5">
+          <h3 class="text-sm font-semibold text-[#0F2942] mb-3">6 Dimensi Data Quality Scorecard (gov_dq_scorecard)</h3>
+          <table class="w-full text-left border-collapse text-xs tabular-nums">
+            <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+              <tr>
+                <th class="py-2 px-3">Dimensi</th>
+                <th class="py-2 px-3 text-right">Skor (%)</th>
+                <th class="py-2 px-3 text-right">Checks Lulus</th>
+                <th class="py-2 px-3 text-center">Gate</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-dq" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+
+        <div class="bg-white border border-slate-200 rounded-md p-5">
+          <h3 class="text-sm font-semibold text-[#0F2942] mb-3">Visualisasi Skor 6 Dimensi DQ</h3>
+          <div class="h-64">
+            <canvas id="chart-dq"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white border border-slate-200 rounded-md p-5">
+        <h3 class="text-sm font-semibold text-[#0F2942]">Audit Keamanan PII Salted SHA-256 (gov_pii_audit_log)</h3>
+        <p class="text-xs text-slate-500 mt-0.5 mb-3">Verifikasi otomatis 0 kolom PII mentah (nik, full_name, phone_number) di seluruh tabel DuckDB.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs tabular-nums">
+            <thead class="bg-slate-50 text-slate-600 uppercase border-b border-slate-200">
+              <tr>
+                <th class="py-2.5 px-3">Tabel DuckDB</th>
+                <th class="py-2.5 px-3">Kolom Ter-Masking</th>
+                <th class="py-2.5 px-3 text-right">Raw PII Ditemukan</th>
+                <th class="py-2.5 px-3 text-right">Format SHA-256 Valid</th>
+                <th class="py-2.5 px-3">Sumber Salt</th>
+                <th class="py-2.5 px-3 text-center">Status Audit</th>
+              </tr>
+            </thead>
+            <tbody id="tbody-pii" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-3 px-6 text-xs text-slate-500">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between gap-2">
+      <span>DAMA-DMBOK Credit Risk &amp; Loan Portfolio Optimization Engine v1.0.0</span>
+      <span>DuckDB Embedded DW + CRISP-DM (LightGBM) + SciPy HiGHS MILP</span>
+    </div>
+  </footer>
+
+  <script>
+    const STATE = {
+      mode: "DETECTING",
+      overview: null,
+      activeSim: null,
+      charts: {},
+      selectedImportanceModel: "champion",
+      simDebounceTimer: null,
+    };
+
+    const fmtIDR = (val) => "Rp " + Math.round(Number(val || 0)).toLocaleString("id-ID");
+    const fmtPct = (ratio, digits = 2) => (Number(ratio || 0) * 100).toFixed(digits) + "%";
+    const fmtNum = (val, digits = 4) => Number(val || 0).toFixed(digits);
+
+    function gradeBadgeClass(grade) {
+      const map = {
+        A: "bg-emerald-100 text-emerald-800",
+        B: "bg-teal-100 text-teal-800",
+        C: "bg-amber-100 text-amber-800",
+        D: "bg-orange-100 text-orange-800",
+        E: "bg-rose-100 text-rose-800",
+      };
+      return map[grade] || "bg-slate-100 text-slate-800";
+    }
+
+    function showBanner(msg, isError = false) {
+      const el = document.getElementById("status-banner");
+      el.textContent = msg;
+      el.classList.remove("hidden", "bg-amber-50", "border-amber-200", "text-amber-900", "bg-rose-50", "border-rose-200", "text-rose-900");
+      if (isError) {
+        el.classList.add("bg-rose-50", "border-rose-200", "text-rose-900");
+      } else {
+        el.classList.add("bg-amber-50", "border-amber-200", "text-amber-900");
+      }
+    }
+
+    function hideBanner() {
+      document.getElementById("status-banner").classList.add("hidden");
+    }
+
+    // Dual-Mode Bootstrap: Live FastAPI -> fallback Static Vercel data.json
+    async function loadInitialData() {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 2000);
+      try {
+        const res = await fetch("/api/overview", { signal: controller.signal });
+        clearTimeout(timeoutId);
+        if (res.ok) {
+          STATE.mode = "LIVE_FASTAPI";
+          STATE.overview = await res.json();
+          return;
+        }
+      } catch (_) {
+        clearTimeout(timeoutId);
+      }
+
+      const staticRes = await fetch("./data.json");
+      if (!staticRes.ok) {
+        throw new Error("Gagal memuat baik /api/overview maupun ./data.json");
+      }
+      STATE.mode = "STATIC_VERCEL";
+      STATE.overview = await staticRes.json();
+    }
+
+    function updateHeaderAndBadges() {
+      const exec = STATE.overview.executive_summary;
+      document.getElementById("header-meta").textContent =
+        `Run ID: ${exec.run_id} | Champion: ${exec.champion_model} (Test AUC ${fmtNum(exec.champion_test_roc_auc)}) | Permintaan: ${fmtIDR(exec.total_requested_capital_idr)} (${exec.total_applications_scored} pengajuan)`;
+
+      const dqBadge = document.getElementById("badge-dq-gate");
+      dqBadge.textContent = `DQ ${Number(exec.overall_dq_score).toFixed(4)}% • ${exec.dq_gate_passed ? "GATE PASSED" : "BLOCKED"}`;
+
+      const modeBadge = document.getElementById("badge-runtime-mode");
+      if (STATE.mode === "LIVE_FASTAPI") {
+        modeBadge.textContent = "LIVE FASTAPI";
+        modeBadge.className = "px-2.5 py-1 text-xs font-medium rounded bg-emerald-800 text-emerald-100 border border-emerald-600";
+        document.getElementById("sim-mode-note").textContent =
+          "Mode Live FastAPI: Slider memanggil solver SciPy linprog (HiGHS MILP) secara real-time.";
+        document.getElementById("scoring-engine-subtitle").textContent =
+          "Mode Live FastAPI: Prediksi PD menggunakan models/champion_model.joblib (LightGBM).";
+      } else {
+        modeBadge.textContent = "STATIC VERCEL";
+        modeBadge.className = "px-2.5 py-1 text-xs font-medium rounded bg-amber-900/70 text-amber-100 border border-amber-700";
+        document.getElementById("sim-mode-note").textContent =
+          "Mode Static Vercel: Simulasi menggunakan solver knapsack-NPL browser atas snapshot 400 pengajuan (kebijakan default identik 100% dengan MILP DuckDB).";
+        document.getElementById("scoring-engine-subtitle").textContent =
+          "Mode Static Vercel: Prediksi PD menggunakan parameter LogisticRegression terkalibrasi di data.json.";
+      }
+    }
+
+    // Client-side static portfolio solver (strictly enforces Capital <= cap & Weighted NPL <= nplCap)
+    function simulateStaticPortfolio(maxCapitalIdr, maxNplRate) {
+      const rows = STATE.overview.portfolio_allocation;
+      const exec = STATE.overview.executive_summary;
+      const isDefault =
+        Math.abs(maxCapitalIdr - Number(exec.max_capital_cap_idr)) < 1 &&
+        Math.abs(maxNplRate - Number(exec.max_npl_cap)) < 1e-6;
+
+      let chosenSet = new Set();
+      if (isDefault) {
+        rows.forEach((r) => {
+          if (r.decision === "APPROVED") chosenSet.add(r.application_id);
+        });
+      } else {
+        // Rank positive-profit loans by risk-adjusted return per IDR & enforce hard constraints
+        const positive = rows
+          .filter((r) => Number(r.expected_net_profit_idr) > 0)
+          .slice()
+          .sort((a, b) => {
+            const scoreA = Number(a.expected_net_profit_idr) / Number(a.loan_amount_idr) - 2.0 * Math.max(0, Number(a.pd_score) - maxNplRate);
+            const scoreB = Number(b.expected_net_profit_idr) / Number(b.loan_amount_idr) - 2.0 * Math.max(0, Number(b.pd_score) - maxNplRate);
+            return scoreB - scoreA;
+          });
+
+        let totalCap = 0;
+        let totalRiskAmt = 0;
+        for (const r of positive) {
+          const amt = Number(r.loan_amount_idr);
+          const pd = Number(r.pd_score);
+          if (totalCap + amt <= maxCapitalIdr && (totalRiskAmt + amt * pd) / (totalCap + amt) <= maxNplRate + 1e-9) {
+            chosenSet.add(r.application_id);
+            totalCap += amt;
+            totalRiskAmt += amt * pd;
+          }
+        }
+      }
+
+      let allocTotal = 0;
+      let profitTotal = 0;
+      let elTotal = 0;
+      let riskAmtTotal = 0;
+      let approvedCount = 0;
+
+      const allocation = rows.map((r) => {
+        const ok = chosenSet.has(r.application_id);
+        const amt = Number(r.loan_amount_idr);
+        if (ok) {
+          approvedCount += 1;
+          allocTotal += amt;
+          profitTotal += Number(r.expected_net_profit_idr);
+          elTotal += Number(r.expected_loss_idr);
+          riskAmtTotal += amt * Number(r.pd_score);
+        }
+        return {
+          ...r,
+          allocation_weight: ok ? 1.0 : 0.0,
+          allocated_capital_idr: ok ? amt : 0.0,
+          decision: ok ? "APPROVED" : "REJECTED",
+        };
+      });
+
+      const segMap = {};
+      allocation.filter((r) => r.decision === "APPROVED").forEach((r) => {
+        if (!segMap[r.loan_segment]) {
+          segMap[r.loan_segment] = { loan_segment: r.loan_segment, approved_count: 0, allocated_capital_idr: 0, expected_net_profit_idr: 0 };
+        }
+        segMap[r.loan_segment].approved_count += 1;
+        segMap[r.loan_segment].allocated_capital_idr += Number(r.allocated_capital_idr);
+        segMap[r.loan_segment].expected_net_profit_idr += Number(r.expected_net_profit_idr);
+      });
+
+      const weightedNpl = allocTotal > 0 ? riskAmtTotal / allocTotal : 0;
+      return {
+        summary: {
+          max_capital_cap_idr: maxCapitalIdr,
+          max_npl_cap: maxNplRate,
+          solver_status: "OPTIMAL",
+          total_applications_scored: rows.length,
+          approved_loans: approvedCount,
+          rejected_loans: rows.length - approvedCount,
+          total_allocated_idr: allocTotal,
+          capital_utilization_pct: (allocTotal / maxCapitalIdr) * 100,
+          achieved_weighted_npl: weightedNpl,
+          total_expected_loss_idr: elTotal,
+          total_expected_profit_idr: profitTotal,
+          portfolio_raroc_pct: allocTotal > 0 ? (profitTotal / allocTotal) * 100 : 0,
+        },
+        segment_breakdown: Object.values(segMap).sort((a, b) => b.allocated_capital_idr - a.allocated_capital_idr),
+        allocation,
+      };
+    }
+
+    async function runSimulation(maxCapitalIdr, maxNplRate) {
+      hideBanner();
+      const excelBtn = document.getElementById("btn-download-excel");
+      if (STATE.mode === "LIVE_FASTAPI") {
+        excelBtn.href = `/api/export-excel?max_capital_idr=${maxCapitalIdr}&max_npl_rate=${maxNplRate.toFixed(4)}`;
+        const res = await fetch("/api/simulate-portfolio", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ max_capital_idr: maxCapitalIdr, max_npl_rate: maxNplRate }),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ detail: "Optimasi gagal" }));
+          showBanner(`Simulasi tidak layak: ${err.detail}`, true);
+          return;
+        }
+        STATE.activeSim = await res.json();
+      } else {
+        excelBtn.href = "./optimal_loan_portfolio.xlsx";
+        STATE.activeSim = simulateStaticPortfolio(maxCapitalIdr, maxNplRate);
+      }
+      renderPortfolioView();
+    }
+
+    function renderPortfolioView() {
+      const sim = STATE.activeSim;
+      const s = sim.summary;
+
+      document.getElementById("kpi-allocated").textContent = fmtIDR(s.total_allocated_idr);
+      document.getElementById("kpi-utilization").textContent =
+        `Utilisasi ${Number(s.capital_utilization_pct).toFixed(2)}% dari ${fmtIDR(s.max_capital_cap_idr)}`;
+      document.getElementById("kpi-approved").textContent = `${s.approved_loans} / ${s.total_applications_scored}`;
+      document.getElementById("kpi-rejected").textContent = `${s.rejected_loans} pengajuan ditolak`;
+      document.getElementById("kpi-npl").textContent = fmtPct(s.achieved_weighted_npl, 3);
+      document.getElementById("kpi-npl-cap").textContent = `Batas kebijakan <= ${fmtPct(s.max_npl_cap, 2)}`;
+      document.getElementById("kpi-profit").textContent = fmtIDR(s.total_expected_profit_idr);
+      document.getElementById("kpi-el").textContent = `Expected Loss: ${fmtIDR(s.total_expected_loss_idr)}`;
+      document.getElementById("kpi-raroc").textContent = `${Number(s.portfolio_raroc_pct).toFixed(2)}%`;
+
+      renderFrontierChart(s);
+      renderSegmentChart(sim.segment_breakdown);
+      renderAllocationTable();
+    }
+
+    function renderFrontierChart(activeSummary) {
+      const ef = STATE.overview.efficient_frontier;
+      const labels = ef.map((p) => (Number(p.max_npl_cap) * 100).toFixed(1) + "%");
+      const profitsB = ef.map((p) => Number(p.total_expected_profit_idr) / 1e9);
+      const pointRadii = ef.map((p) => (p.is_active_policy ? 7 : 4));
+      const pointColors = ef.map((p) => (p.is_active_policy ? "#047857" : "#0F2942"));
+
+      if (STATE.charts.frontier) STATE.charts.frontier.destroy();
+      const ctx = document.getElementById("chart-frontier");
+      STATE.charts.frontier = new Chart(ctx, {
+        type: "line",
+        data: {
+          labels,
+          datasets: [
+            {
+              label: "Efficient Frontier (Rp 50M Cap)",
+              data: profitsB,
+              borderColor: "#0F2942",
+              backgroundColor: "rgba(15, 41, 66, 0.08)",
+              fill: true,
+              tension: 0.25,
+              pointRadius: pointRadii,
+              pointBackgroundColor: pointColors,
+              borderWidth: 2,
+            },
+            {
+              label: `Simulasi Aktif (NPL ${fmtPct(activeSummary.achieved_weighted_npl, 2)})`,
+              data: labels.map((_, idx) =>
+                idx === ef.findIndex((p) => Math.abs(p.max_npl_cap - activeSummary.max_npl_cap) < 0.0026)
+                  ? Number(activeSummary.total_expected_profit_idr) / 1e9
+                  : null
+              ),
+              borderColor: "#B45309",
+              backgroundColor: "#B45309",
+              pointRadius: 8,
+              pointStyle: "rectRot",
+              showLine: false,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } },
+            tooltip: {
+              callbacks: {
+                label: (item) => `${item.dataset.label}: Rp ${Number(item.raw).toFixed(3)} Miliar`,
+              },
+            },
+          },
+          scales: {
+            y: {
+              title: { display: true, text: "Expected Net Profit (Rp Miliar)", font: { size: 11 } },
+              grid: { color: "#F1F5F9" },
+            },
+            x: {
+              title: { display: true, text: "Batas Maksimal Weighted NPL", font: { size: 11 } },
+              grid: { display: false },
+            },
+          },
+        },
+      });
+    }
+
+    function renderSegmentChart(segments) {
+      if (STATE.charts.segments) STATE.charts.segments.destroy();
+      const ctx = document.getElementById("chart-segments");
+      STATE.charts.segments = new Chart(ctx, {
+        type: "bar",
+        data: {
+          labels: segments.map((s) => s.loan_segment.replace("_", " ")),
+          datasets: [
+            {
+              label: "Modal Dialokasikan (Rp Miliar)",
+              data: segments.map((s) => Number(s.allocated_capital_idr) / 1e9),
+              backgroundColor: "#0F2942",
+              borderRadius: 3,
+            },
+          ],
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, title: { display: true, text: "Rp Miliar", font: { size: 11 } }, grid: { color: "#F1F5F9" } },
+            x: { ticks: { font: { size: 10 } }, grid: { display: false } },
+          },
+        },
+      });
+    }
+
+    function renderAllocationTable() {
+      const search = document.getElementById("filter-search").value.trim().toLowerCase();
+      const decFilter = document.getElementById("filter-decision").value;
+      const segFilter = document.getElementById("filter-segment").value;
+
+      const filtered = STATE.activeSim.allocation.filter((row) => {
+        if (decFilter !== "ALL" && row.decision !== decFilter) return false;
+        if (segFilter !== "ALL" && row.loan_segment !== segFilter) return false;
+        if (search) {
+          const hay = `${row.application_id} ${row.nik_hash}`.toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+
+      document.getElementById("table-count-note").textContent =
+        `Menampilkan ${filtered.length} dari ${STATE.activeSim.allocation.length} pengajuan (hanya nik_hash ter-masking).`;
+
+      const tbody = document.getElementById("tbody-allocation");
+      tbody.innerHTML = filtered
+        .slice(0, 200)
+        .map((r) => {
+          const decBadge =
+            r.decision === "APPROVED"
+              ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium">APPROVED</span>'
+              : '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">REJECTED</span>';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-medium text-[#0F2942]">${r.application_id}</td>
+              <td class="py-2 px-3 font-mono text-[11px] text-slate-500">${String(r.nik_hash).slice(0, 14)}...</td>
+              <td class="py-2 px-3">${r.loan_segment}</td>
+              <td class="py-2 px-3">${r.collateral_type}</td>
+              <td class="py-2 px-3 text-right">${fmtIDR(r.loan_amount_idr)}</td>
+              <td class="py-2 px-3 text-right">${fmtPct(r.interest_rate_annual, 2)}</td>
+              <td class="py-2 px-3 text-right">${fmtPct(r.pd_score, 2)}</td>
+              <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded font-semibold ${gradeBadgeClass(r.risk_grade)}">${r.risk_grade}</span></td>
+              <td class="py-2 px-3 text-right ${Number(r.expected_net_profit_idr) >= 0 ? "text-emerald-700" : "text-rose-700"}">${fmtIDR(r.expected_net_profit_idr)}</td>
+              <td class="py-2 px-3 text-right">${Number(r.raroc_pct).toFixed(2)}%</td>
+              <td class="py-2 px-3 text-center">${decBadge}</td>
+            </tr>
+          `;
+        })
+        .join("");
+    }
+
+    // Tab 2: Live or Client-Side Scoring
+    function scoreBorrowerStatic(payload) {
+      const m = STATE.overview.client_scoring_model;
+      const policy = STATE.overview.catalog_policy;
+      const collateralVal = payload.collateral_type === "UNSECURED" ? 0 : payload.collateral_value_idr;
+      const dtiRatio = payload.monthly_debt_idr / payload.monthly_income_idr;
+      const coverageRatio = collateralVal / payload.loan_amount_idr;
+      const empYears = Math.min(payload.employment_years, Math.max(0, payload.age - 17));
+
+      const full = {
+        ...payload,
+        employment_years: empYears,
+        dti_ratio: dtiRatio,
+        collateral_value_idr: collateralVal,
+        collateral_coverage_ratio: coverageRatio,
+      };
+
+      let logit = Number(m.intercept);
+      for (const col of m.numeric_cols) {
+        const raw = full[col] !== undefined && full[col] !== null ? Number(full[col]) : m.numeric_medians[col];
+        const z = (raw - m.numeric_means[col]) / (m.numeric_scales[col] || 1.0);
+        logit += z * (m.coefficients[col] || 0.0);
+      }
+      for (const col of m.categorical_cols) {
+        const key = `${col}_${full[col]}`;
+        if (m.coefficients[key] !== undefined) {
+          logit += m.coefficients[key];
+        }
+      }
+      const pdScore = Math.min(0.999999, Math.max(1e-6, 1.0 / (1.0 + Math.exp(-Math.max(-30, Math.min(30, logit))))));
+
+      let riskGrade = "E";
+      for (const g of ["A", "B", "C", "D", "E"]) {
+        if (pdScore < Number(policy.risk_grades[g])) {
+          riskGrade = g;
+          break;
+        }
+      }
+
+      // Exact annuity & average balance matching optimizer/economics.py
+      const P = payload.loan_amount_idr;
+      const rM = payload.interest_rate_annual / 12.0;
+      const n = payload.tenor_months;
+      const pmt = rM > 0 ? (P * rM) / (1.0 - Math.pow(1.0 + rM, -n)) : P / n;
+      const grossInterest = Math.max(pmt * n - P, 0);
+      let bal = P;
+      let balSum = 0;
+      for (let i = 0; i < n; i++) {
+        balSum += bal;
+        bal = Math.max(0, bal - (pmt - bal * rM));
+      }
+      const avgBal = balSum / n;
+      const fundingCost = avgBal * Number(policy.economics.cost_of_funds_annual) * (n / 12.0);
+      const nii = grossInterest - fundingCost;
+      const opex = P * Number(policy.economics.opex_rate) * (n / 12.0);
+      const lgd = Number(policy.economics.lgd_by_collateral[payload.collateral_type]);
+      const el = pdScore * lgd * P;
+      const expProfit = (1.0 - pdScore) * nii - el - opex;
+      const raroc = P > 0 ? (expProfit / P) * 100.0 : 0.0;
+
+      const maxNpl = Number(policy.optimization.max_npl_rate);
+      let recommendation = "DECLINE_HIGH_DEFAULT_RISK";
+      if (expProfit <= 0) recommendation = "DECLINE_NEGATIVE_PROFIT";
+      else if (pdScore <= maxNpl) recommendation = "ELIGIBLE_CORE_LOW_RISK";
+      else if (pdScore <= maxNpl * 2.0) recommendation = "ELIGIBLE_PORTFOLIO_CAP_DEPENDENT";
+
+      return {
+        model_name: m.model_name,
+        scoring_engine: "STATIC_CLIENT_LOGISTIC_SCORECARD",
+        pd_score: pdScore,
+        risk_grade: riskGrade,
+        lgd_rate: lgd,
+        net_interest_income_idr: nii,
+        opex_cost_idr: opex,
+        expected_loss_idr: el,
+        expected_net_profit_idr: expProfit,
+        raroc_pct: raroc,
+        policy_recommendation: recommendation,
+      };
+    }
+
+    function updateDerivedPreview() {
+      const form = document.getElementById("form-score-borrower");
+      const inc = Number(form.monthly_income_idr.value || 1);
+      const debt = Number(form.monthly_debt_idr.value || 0);
+      const loan = Number(form.loan_amount_idr.value || 1);
+      const colVal = form.collateral_type.value === "UNSECURED" ? 0 : Number(form.collateral_value_idr.value || 0);
+      document.getElementById("derived-preview").textContent =
+        `Pratinjau Rasio: DTI = ${((debt / inc) * 100).toFixed(2)}% | Collateral Coverage = ${(colVal / loan).toFixed(2)}x`;
+    }
+
+    async function handleScoreSubmit(e) {
+      e.preventDefault();
+      const form = e.target;
+      const payload = {
+        age: Number(form.age.value),
+        employment_years: Number(form.employment_years.value),
+        employment_status: form.employment_status.value,
+        monthly_income_idr: Number(form.monthly_income_idr.value),
+        monthly_debt_idr: Number(form.monthly_debt_idr.value),
+        credit_score_slik: Number(form.credit_score_slik.value),
+        num_existing_loans: Number(form.num_existing_loans.value),
+        past_due_30d_count: Number(form.past_due_30d_count.value),
+        savings_to_loan_ratio: Number(form.savings_to_loan_ratio.value),
+        province_tier: form.province_tier.value,
+        loan_segment: form.loan_segment.value,
+        collateral_type: form.collateral_type.value,
+        collateral_value_idr: Number(form.collateral_value_idr.value),
+        loan_amount_idr: Number(form.loan_amount_idr.value),
+        tenor_months: Number(form.tenor_months.value),
+        interest_rate_annual: Number(form.interest_rate_annual.value),
+      };
+
+      let result;
+      if (STATE.mode === "LIVE_FASTAPI") {
+        const res = await fetch("/api/score-borrower", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          const err = await res.json().catch(() => ({ detail: "Input tidak valid" }));
+          showBanner(`Validasi gagal: ${JSON.stringify(err.detail)}`, true);
+          return;
+        }
+        result = await res.json();
+      } else {
+        result = scoreBorrowerStatic(payload);
+      }
+
+      hideBanner();
+      document.getElementById("score-result-empty").classList.add("hidden");
+      document.getElementById("score-result-box").classList.remove("hidden");
+
+      document.getElementById("res-pd").textContent = fmtPct(result.pd_score, 2);
+      const gradeEl = document.getElementById("res-grade");
+      gradeEl.textContent = `Grade ${result.risk_grade}`;
+      gradeEl.className = `inline-block mt-0.5 px-3 py-0.5 text-sm font-bold rounded ${gradeBadgeClass(result.risk_grade)}`;
+
+      document.getElementById("res-lgd").textContent = fmtPct(result.lgd_rate, 0);
+      document.getElementById("res-nii").textContent = fmtIDR(result.net_interest_income_idr);
+      document.getElementById("res-opex").textContent = fmtIDR(result.opex_cost_idr);
+      document.getElementById("res-el").textContent = fmtIDR(result.expected_loss_idr);
+
+      const profitEl = document.getElementById("res-profit");
+      profitEl.textContent = fmtIDR(result.expected_net_profit_idr);
+      profitEl.className = `font-semibold ${result.expected_net_profit_idr >= 0 ? "text-emerald-700" : "text-rose-700"}`;
+
+      document.getElementById("res-raroc").textContent = `${Number(result.raroc_pct).toFixed(2)}%`;
+
+      const recoBox = document.getElementById("res-reco-box");
+      const isGood = result.policy_recommendation.startsWith("ELIGIBLE");
+      recoBox.className = isGood
+        ? "p-3 rounded border text-xs bg-emerald-50 border-emerald-200 text-emerald-900"
+        : "p-3 rounded border text-xs bg-rose-50 border-rose-200 text-rose-900";
+      document.getElementById("res-reco-title").textContent = `Rekomendasi: ${result.policy_recommendation}`;
+      document.getElementById("res-engine-note").textContent = `Engine: ${result.model_name} (${result.scoring_engine})`;
+    }
+
+    // Tab 3: CRISP-DM Model Registry
+    function renderModelRegistry() {
+      const models = STATE.overview.model_registry;
+      document.getElementById("tbody-models").innerHTML = models
+        .map((m) => {
+          const badge = m.is_champion
+            ? '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold">CHAMPION</span>'
+            : '<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-600">BASELINE</span>';
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2.5 px-3 font-medium text-[#0F2942]">${m.model_name}</td>
+              <td class="py-2.5 px-3 text-center">${badge}</td>
+              <td class="py-2.5 px-3 text-right">${m.train_rows} / ${m.test_rows}</td>
+              <td class="py-2.5 px-3 text-right">${fmtNum(m.cv_roc_auc_mean)}</td>
+              <td class="py-2.5 px-3 text-right font-semibold">${fmtNum(m.test_roc_auc)}</td>
+              <td class="py-2.5 px-3 text-right">${fmtNum(m.test_pr_auc)}</td>
+              <td class="py-2.5 px-3 text-right">${fmtNum(m.test_brier_score)}</td>
+              <td class="py-2.5 px-3 text-right">${fmtNum(m.test_log_loss)}</td>
+              <td class="py-2.5 px-3 text-right">${fmtNum(m.test_ks_statistic)}</td>
+              <td class="py-2.5 px-3 text-right">${fmtNum(m.test_f1_score)}</td>
+            </tr>
+          `;
+        })
+        .join("");
+
+      renderFeatureImportanceChart();
+    }
+
+    function renderFeatureImportanceChart() {
+      const models = STATE.overview.model_registry;
+      const target =
+        STATE.selectedImportanceModel === "champion"
+          ? models.find((m) => m.is_champion) || models[0]
+          : models.find((m) => !m.is_champion) || models[0];
+
+      const imp = target.feature_importance || {};
+      const entries = Object.entries(imp).sort((a, b) => b[1] - a[1]);
+
+      if (STATE.charts.importance) STATE.charts.importance.destroy();
+      STATE.charts.importance = new Chart(document.getElementById("chart-importance"), {
+        type: "bar",
+        data: {
+          labels: entries.map(([k]) => k),
+          datasets: [
+            {
+              label: `${target.model_name} Importance`,
+              data: entries.map(([, v]) => Number(v) * 100),
+              backgroundColor: STATE.selectedImportanceModel === "champion" ? "#0F2942" : "#475569",
+              borderRadius: 3,
+            },
+          ],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, title: { display: true, text: "Bobot Kontribusi Relatif (%)", font: { size: 11 } }, grid: { color: "#F1F5F9" } },
+            y: { ticks: { font: { size: 11 } }, grid: { display: false } },
+          },
+        },
+      });
+    }
+
+    // Tab 4: DAMA-DMBOK Governance & PII Audit
+    function renderGovernance() {
+      const dq = STATE.overview.dq_scorecard;
+      const pii = STATE.overview.pii_audit_log;
+      const exec = STATE.overview.executive_summary;
+
+      document.getElementById("dq-gate-desc").textContent =
+        `Evaluasi 6 dimensi DAMA-DMBOK pada dw_loans_historical & dw_loan_applications (ambang batas wajib >= ${Number(dq[0].threshold_pct).toFixed(1)}%). Status: ${exec.dq_gate_passed ? "ML Training Diizinkan" : "DIBLOKIR"}.`;
+      document.getElementById("dq-gate-score-pill").textContent = `${Number(exec.overall_dq_score).toFixed(4)}%`;
+
+      document.getElementById("tbody-dq").innerHTML = dq
+        .map(
+          (r) => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 px-3 font-medium text-[#0F2942]">${r.dimension}</td>
+            <td class="py-2 px-3 text-right font-semibold">${Number(r.score_pct).toFixed(2)}%</td>
+            <td class="py-2 px-3 text-right">${Number(r.passed_checks).toLocaleString("id-ID")} / ${Number(r.total_checks).toLocaleString("id-ID")}</td>
+            <td class="py-2 px-3 text-center"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium">${r.gate_passed ? "PASSED" : "FAILED"}</span></td>
+          </tr>
+        `
+        )
+        .join("");
+
+      if (STATE.charts.dq) STATE.charts.dq.destroy();
+      STATE.charts.dq = new Chart(document.getElementById("chart-dq"), {
+        type: "bar",
+        data: {
+          labels: dq.map((r) => r.dimension),
+          datasets: [
+            {
+              label: "Skor Kualitas (%)",
+              data: dq.map((r) => Number(r.score_pct)),
+              backgroundColor: "#047857",
+              borderRadius: 3,
+            },
+          ],
+        },
+        options: {
+          indexAxis: "y",
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { min: 90, max: 100.5, grid: { color: "#F1F5F9" } },
+            y: { grid: { display: false } },
+          },
+        },
+      });
+
+      document.getElementById("tbody-pii").innerHTML = pii
+        .map(
+          (r) => `
+          <tr class="hover:bg-slate-50">
+            <td class="py-2.5 px-3 font-medium text-[#0F2942]">${r.table_name}</td>
+            <td class="py-2.5 px-3 font-mono text-[11px]">${r.masked_columns}</td>
+            <td class="py-2.5 px-3 text-right font-semibold text-emerald-700">${r.raw_pii_columns_found}</td>
+            <td class="py-2.5 px-3 text-right">${Number(r.hash_format_valid_pct).toFixed(2)}%</td>
+            <td class="py-2.5 px-3 text-slate-600">${r.salt_source}</td>
+            <td class="py-2.5 px-3 text-center"><span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-medium">${r.audit_passed ? "PASSED" : "FAILED"}</span></td>
+          </tr>
+        `
+        )
+        .join("");
+    }
+
+    function wireEvents() {
+      // Tab switching
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".tab-btn").forEach((b) => {
+            b.classList.remove("nav-tab-active");
+            b.classList.add("nav-tab-idle");
+          });
+          btn.classList.remove("nav-tab-idle");
+          btn.classList.add("nav-tab-active");
+          document.querySelectorAll(".tab-panel").forEach((p) => p.classList.add("hidden"));
+          document.getElementById(btn.dataset.tab).classList.remove("hidden");
+        });
+      });
+
+      // Sliders
+      const capSlider = document.getElementById("slider-cap");
+      const nplSlider = document.getElementById("slider-npl");
+      const onSliderChange = () => {
+        const capVal = Number(capSlider.value);
+        const nplVal = Number(nplSlider.value) / 100.0;
+        document.getElementById("slider-cap-label").textContent = fmtIDR(capVal);
+        document.getElementById("slider-npl-label").textContent = `${Number(nplSlider.value).toFixed(2)}%`;
+        clearTimeout(STATE.simDebounceTimer);
+        STATE.simDebounceTimer = setTimeout(() => runSimulation(capVal, nplVal), 180);
+      };
+      capSlider.addEventListener("input", onSliderChange);
+      nplSlider.addEventListener("input", onSliderChange);
+
+      document.getElementById("btn-reset-policy").addEventListener("click", () => {
+        capSlider.value = 50000000000;
+        nplSlider.value = 3.5;
+        document.getElementById("slider-cap-label").textContent = fmtIDR(50000000000);
+        document.getElementById("slider-npl-label").textContent = "3,50%";
+        runSimulation(50000000000, 0.035);
+      });
+
+      // Table filters
+      ["filter-search", "filter-decision", "filter-segment"].forEach((id) => {
+        document.getElementById(id).addEventListener("input", renderAllocationTable);
+        document.getElementById(id).addEventListener("change", renderAllocationTable);
+      });
+
+      // Scoring form presets & submit
+      const presets = {
+        prime: {
+          age: 36, employment_years: 9, employment_status: "PERMANENT", monthly_income_idr: 28000000,
+          monthly_debt_idr: 6500000, credit_score_slik: 755, num_existing_loans: 1, past_due_30d_count: 0,
+          savings_to_loan_ratio: 0.35, province_tier: "TIER_1_METRO", loan_segment: "KPR_MORTGAGE",
+          collateral_type: "PROPERTY", collateral_value_idr: 650000000, loan_amount_idr: 450000000,
+          tenor_months: 48, interest_rate_annual: 0.095,
+        },
+        sme: {
+          age: 42, employment_years: 11, employment_status: "BUSINESS_OWNER", monthly_income_idr: 42000000,
+          monthly_debt_idr: 13500000, credit_score_slik: 690, num_existing_loans: 2, past_due_30d_count: 0,
+          savings_to_loan_ratio: 0.22, province_tier: "TIER_2_URBAN", loan_segment: "SME_WORKING_CAPITAL",
+          collateral_type: "PROPERTY", collateral_value_idr: 550000000, loan_amount_idr: 400000000,
+          tenor_months: 24, interest_rate_annual: 0.1325,
+        },
+        highrisk: {
+          age: 26, employment_years: 1, employment_status: "CONTRACT", monthly_income_idr: 7500000,
+          monthly_debt_idr: 4200000, credit_score_slik: 515, num_existing_loans: 4, past_due_30d_count: 3,
+          savings_to_loan_ratio: 0.05, province_tier: "TIER_3_REGIONAL", loan_segment: "MULTI_PURPOSE",
+          collateral_type: "UNSECURED", collateral_value_idr: 0, loan_amount_idr: 60000000,
+          tenor_months: 24, interest_rate_annual: 0.195,
+        },
+      };
+      const form = document.getElementById("form-score-borrower");
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const p = presets[btn.dataset.preset];
+          Object.entries(p).forEach(([k, v]) => {
+            if (form[k]) form[k].value = v;
+          });
+          updateDerivedPreview();
+        });
+      });
+      form.addEventListener("input", updateDerivedPreview);
+      form.addEventListener("change", updateDerivedPreview);
+      form.addEventListener("submit", handleScoreSubmit);
+
+      // Feature importance toggle
+      document.getElementById("btn-imp-champion").addEventListener("click", () => {
+        STATE.selectedImportanceModel = "champion";
+        document.getElementById("btn-imp-champion").className = "px-3 py-1 text-xs font-medium rounded bg-[#0F2942] text-white";
+        document.getElementById("btn-imp-baseline").className = "px-3 py-1 text-xs font-medium rounded border border-slate-300 text-slate-700 hover:bg-slate-50";
+        renderFeatureImportanceChart();
+      });
+      document.getElementById("btn-imp-baseline").addEventListener("click", () => {
+        STATE.selectedImportanceModel = "baseline";
+        document.getElementById("btn-imp-baseline").className = "px-3 py-1 text-xs font-medium rounded bg-[#0F2942] text-white";
+        document.getElementById("btn-imp-champion").className = "px-3 py-1 text-xs font-medium rounded border border-slate-300 text-slate-700 hover:bg-slate-50";
+        renderFeatureImportanceChart();
+      });
+    }
+
+    (async function init() {
+      try {
+        wireEvents();
+        await loadInitialData();
+        updateHeaderAndBadges();
+        await runSimulation(50000000000, 0.035);
+        renderModelRegistry();
+        renderGovernance();
+        updateDerivedPreview();
+      } catch (err) {
+        showBanner(`Inisialisasi gagal: ${err.message}`, true);
+      }
+    })();
+  </script>
+</body>
+</html>
