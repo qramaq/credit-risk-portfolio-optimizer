@@ -1,0 +1,170 @@
+project:
+  name: "DAMA-DMBOK Credit Risk & Loan Portfolio Optimization Engine"
+  version: "1.0.0"
+  random_seed: 42
+  duckdb_path: "warehouse/credit_engine.duckdb"
+  model_path: "models/champion_model.joblib"
+  excel_report_path: "reports/optimal_loan_portfolio.xlsx"
+
+datasets:
+  historical_rows: 1600
+  application_rows: 400
+  reference_date: "2026-12-01"
+  historical_lookback_days: 1095
+  application_window_days: 30
+
+security:
+  pii_columns:
+    - "nik"
+    - "full_name"
+    - "phone_number"
+  hashed_suffix: "_hash"
+  masking_method: "salted_sha256"
+  salt_env_var: "DAMA_PII_SALT"
+  default_dev_salt: "dama-dmbok-credit-risk-dev-salt-v1"
+
+features:
+  numeric:
+    - "age"
+    - "employment_years"
+    - "monthly_income_idr"
+    - "monthly_debt_idr"
+    - "dti_ratio"
+    - "credit_score_slik"
+    - "num_existing_loans"
+    - "past_due_30d_count"
+    - "savings_to_loan_ratio"
+    - "collateral_value_idr"
+    - "collateral_coverage_ratio"
+    - "loan_amount_idr"
+    - "tenor_months"
+    - "interest_rate_annual"
+  categorical:
+    - "employment_status"
+    - "province_tier"
+    - "loan_segment"
+    - "collateral_type"
+  domains:
+    numeric_bounds:
+      age: [21, 65]
+      employment_years: [0, 45]
+      monthly_income_idr: [3000000, 500000000]
+      monthly_debt_idr: [0, 400000000]
+      dti_ratio: [0.0, 1.5]
+      credit_score_slik: [300, 850]
+      num_existing_loans: [0, 15]
+      past_due_30d_count: [0, 12]
+      savings_to_loan_ratio: [0.0, 5.0]
+      collateral_value_idr: [0, 10000000000]
+      collateral_coverage_ratio: [0.0, 10.0]
+      loan_amount_idr: [10000000, 2500000000]
+      tenor_months: [12, 60]
+      interest_rate_annual: [0.06, 0.30]
+    categorical_enums:
+      employment_status:
+        - "PERMANENT"
+        - "CONTRACT"
+        - "SELF_EMPLOYED"
+        - "BUSINESS_OWNER"
+      province_tier:
+        - "TIER_1_METRO"
+        - "TIER_2_URBAN"
+        - "TIER_3_REGIONAL"
+      loan_segment:
+        - "KPR_MORTGAGE"
+        - "SME_WORKING_CAPITAL"
+        - "MULTI_PURPOSE"
+        - "AUTO_FINANCE"
+      collateral_type:
+        - "PROPERTY"
+        - "VEHICLE"
+        - "DEPOSIT"
+        - "UNSECURED"
+
+data_quality:
+  min_overall_score: 95.0
+  dimensions:
+    - "Completeness"
+    - "Uniqueness"
+    - "Validity"
+    - "Consistency"
+    - "Accuracy"
+    - "Timeliness"
+  required_non_null_common:
+    - "nik_hash"
+    - "full_name_hash"
+    - "phone_number_hash"
+    - "age"
+    - "employment_years"
+    - "employment_status"
+    - "monthly_income_idr"
+    - "monthly_debt_idr"
+    - "dti_ratio"
+    - "credit_score_slik"
+    - "num_existing_loans"
+    - "past_due_30d_count"
+    - "province_tier"
+    - "loan_segment"
+    - "collateral_type"
+    - "collateral_value_idr"
+    - "collateral_coverage_ratio"
+    - "loan_amount_idr"
+    - "tenor_months"
+    - "interest_rate_annual"
+  required_non_null_historical:
+    - "loan_id"
+    - "is_default"
+    - "origination_date"
+  required_non_null_applications:
+    - "application_id"
+    - "application_date"
+
+modeling:
+  target_column: "is_default"
+  test_size: 0.20
+  cv_folds: 5
+  stratify: true
+  primary_metric: "roc_auc"
+  logistic_regression:
+    max_iter: 1000
+    C: 1.0
+  lightgbm:
+    n_estimators: 150
+    learning_rate: 0.05
+    max_depth: 4
+    num_leaves: 15
+    min_child_samples: 25
+    subsample: 0.8
+    colsample_bytree: 0.8
+    reg_alpha: 0.1
+    reg_lambda: 1.0
+  risk_grades:
+    A: 0.02
+    B: 0.04
+    C: 0.07
+    D: 0.12
+    E: 1.01
+
+economics:
+  cost_of_funds_annual: 0.055
+  opex_rate: 0.010
+  lgd_by_collateral:
+    DEPOSIT: 0.10
+    PROPERTY: 0.25
+    VEHICLE: 0.35
+    UNSECURED: 0.55
+
+optimization:
+  max_capital_idr: 50000000000
+  max_npl_rate: 0.035
+  integrality: 1
+  mip_rel_gap: 0.0
+  frontier_npl_points:
+    - 0.015
+    - 0.020
+    - 0.025
+    - 0.030
+    - 0.035
+    - 0.040
+    - 0.045
+    - 0.050

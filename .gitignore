@@ -1,0 +1,20 @@
+# Python environments
+.venv/
+venv/
+env/
+
+# Byte-compiled / caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# DuckDB WAL & temp files
+warehouse/*.wal
+warehouse/*.tmp
+
+# OS files
+.DS_Store
+Thumbs.db
